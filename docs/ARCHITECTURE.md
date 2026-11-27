@@ -3,15 +3,19 @@
 Document type: Architecture specification — vision, contracts and constraints. It is not a record of implementation status.
 Scope: product definition, simulation design, mission platform, creator tooling, content format, toolchain reference and roadmap.
 
-ZERO is not a conventional 3D game with a collection of missions. It is **a modular, simulation-driven game platform with an extensible mission ecosystem**.
+Companion specifications: [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) defines the normative mission-facing contracts (avatar binding, lifecycle, camera profiles, execution modes, `.zero-mission` package format); [`CAPABILITY_API.md`](CAPABILITY_API.md) defines the capability contract. This document is the architecture and design reference; it points to those specifications for normative detail rather than duplicating their schemas. Code examples and illustrative structures in this document are not validated schemas and do not imply current support.
 
-The game provides the underlying world simulation, character systems, physics, artificial intelligence, interaction framework and rendering. Missions use those systems to create different experiences. Creators use a separate desktop application to construct, configure, test and package missions. Players install those packages into the mobile game and play them.
+ZERO is not a conventional 3D game with a collection of missions. It is **a modular, simulation-driven mission platform built on an existing engine** — Godot 4.7.2 stable — not a new game engine.
 
-Three distinct products:
+**Strategic commitment:** ZERO owns the runtime, simulation systems, capability standards, mission package specification, creator SDK and a focused Godot editor extension. It does not own every tool creators use to produce content: it is not another Blender, Unity or Godot. Competitive value is the number of different experiences creators can compose from the same player character, physics, simulation and capability systems.
+
+The game provides the underlying world simulation, character systems, physics, artificial intelligence, interaction framework and rendering. Missions use those systems to create different experiences. The v1 authoring environment is a ZERO Creator Plugin inside the Godot editor. Players install mission packages into the mobile game and play them.
+
+Two active products and one v1 authoring environment:
 
 1. **ZERO Game:** The Android game and its runtime.
-2. **ZERO Mission Studio:** A desktop application for building and testing missions.
-3. **ZERO Mission Ecosystem:** A distribution system for official and community-created missions.
+2. **ZERO Creator Plugin:** the v1 authoring environment — a Godot `EditorPlugin` (GDScript, authoring-time only) for building, testing, validating and exporting missions, not a separate product. A separate standalone Mission Studio is deferred pending proven creator need.
+3. **ZERO Mission Ecosystem:** Optional distribution for official and community-created missions; never required for offline play.
 
 Core principle:
 
@@ -23,9 +27,17 @@ Qualification: no architecture can be perfectly future-proof. The objective is s
 
 ## 1. Product definition
 
-ZERO is a modular, mission-driven 3D simulation and action game platform focused on believable human behaviour, physical interactions, environmental systems, survival, decision-making and player-created experiences.
+ZERO is a modular, mission-driven 3D simulation and action platform focused on believable human behaviour, physical interactions, environmental systems, survival, decision-making and player-created experiences. The Godot 4.7.2 stable runtime hosts all five logical layers described in §3; GDScript is the initial language for engine systems and capability integration.
 
 Unlike a conventional game where the developer determines every available experience, ZERO is designed around an extensible mission framework.
+
+Three concepts stay independent:
+
+- **The character:** the player's persistent identity, appearance, selected body model, equipment, progression and applicable attributes. It belongs to the player, not to a mission.
+- **The capabilities:** reusable actions and simulation systems the runtime makes available (walking, jumping, driving, climbing, hiding, object interaction, and so on).
+- **The mission:** environment, situation, rules, objectives, events, restrictions and capability combinations that create one experience.
+
+A player selects one character and uses it in Building Escape, a secret assignment and a racing mission alike. Creators never substitute their own avatar; they decide spawn, equipment, objectives and permitted actions. See [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §2 and §4 of this document.
 
 The official game provides a core runtime and a collection of reusable simulation capabilities. Official developers and community creators use those capabilities to construct independent missions with different environments, objectives, mechanics, rules, interfaces and gameplay experiences.
 
@@ -40,59 +52,55 @@ The game must not force every mission into one genre or control scheme.
 - Modular capabilities instead of a monolithic gameplay controller.
 - Believable consequences instead of conventional health bars and life counters.
 - Player freedom within clearly defined physical and mission rules.
+- A persistent, player-owned character shared across missions.
 - Offline play as a first-class feature.
 - Community-created content as a fundamental part of the platform.
 - Strong separation between the game runtime, mission content and creator tools.
 - Performance and scalability designed into the architecture rather than added later.
 
-## 2. The three products
+## 2. Two active products and one v1 authoring environment
 
 ### 2.1 ZERO Game
 
-The game is the player-facing application, initially targeting Android.
+The game is the player-facing application, initially targeting Android and built on Godot 4.7.2 stable.
 
 It provides:
 
 - The 3D rendering environment.
-- Character and NPC simulation.
+- Character and NPC simulation, including the player-owned avatar resolved through an avatar provider.
 - Physics and collision.
 - Human movement and interaction.
 - Environmental simulation.
 - Artificial intelligence.
 - Inventory and equipment.
 - Medical and physiological simulation.
-- Mission execution.
+- Mission execution, capability activation and execution-mode authority.
 - Dynamic controls and interfaces.
 - Local saves and mission progress.
 - Mission installation and management.
 
-The game should operate offline for built-in missions and for community missions already installed and not requiring online services.
+The game must operate offline for built-in missions and for community missions already installed and not requiring online services.
 
-### 2.2 ZERO Mission Studio
+### 2.2 ZERO Creator Plugin (authoring environment)
 
-Mission construction happens in a separate desktop application, not through a complicated mission editor inside the Android game.
+Mission authoring happens in a **ZERO Creator Plugin**: a Godot `EditorPlugin` written in GDScript that adds a `ZERO CREATOR` section to the existing Godot editor. It is an authoring-time front end over the same contracts the Android runtime uses; it is not a separate product, not a sixth layer and not a second simulation engine. It does not become a standalone desktop application in v1.
 
-Responsibilities:
+The plugin reuses Godot's 3D viewport, scene hierarchy, inspector, animation tools, asset importing, physics inspection and play-in-editor testing environment. A custom 3D editor is not built. React, Electron and Tauri are not introduced in v1.
 
-- Creating mission projects.
-- Building environments and assembling levels.
-- Importing and organizing 3D assets.
-- Placing characters, NPCs, objects, vehicles and environmental elements.
-- Configuring physics properties.
-- Defining objectives and mission progression.
-- Configuring AI behaviour.
-- Selecting capabilities.
-- Defining interactions.
-- Designing mission-specific controls and interfaces.
-- Configuring events, triggers and conditions.
-- Creating puzzles and simulation challenges.
-- Previewing and testing missions.
-- Running validation and performance checks.
-- Packaging and exporting installable missions.
+Its sections cover Mission Configuration, Player Configuration, Capabilities, Camera and Views, Objectives, Event Graph, AI Configuration, Physics Configuration, UI and Controls, Multiplayer Configuration, Mission Testing, Validation and Export Mission. Through them a creator can:
 
-The editor should provide both visual tools and structured configuration. A creator should not need to write code to build an ordinary mission. Advanced creators may eventually receive a controlled scripting or visual-logic environment, but the basic workflow must be accessible through editor tools.
+- Assemble environments and place characters, NPCs, objects, vehicles and environmental elements.
+- Configure physics properties, interactions, events, triggers, conditions and puzzles.
+- Select and configure capabilities, AI behaviour and mission-specific UI.
+- Preview and test missions using the shared runtime, run validation and performance checks, and export installable `.zero-mission` packages.
 
-**The editor is a separate application built on shared ZERO schemas, asset standards and runtime contracts. It must not be a completely separate implementation of the game simulation.**
+A creator does not need to write code to build an ordinary mission. Advanced creators may eventually receive an approved SDK/extension path or visual-logic tooling, but the basic workflow is accessible through editor tools.
+
+The plugin must use the same schemas and definitions as the game; it must not invent a separate mission format or reimplement simulation. Where practical, play-in-editor uses the same simulation code as the Android runtime; the editor may add diagnostics only. Plugin GDScript is **authoring-time only** and is never packaged or executed as mission content.
+
+Godot is the **first supported authoring environment, not a requirement of the mission package format**. Later tools (Blender export plugin, Unity/Unreal mission exporters, a CLI packaging tool) may export into the same format; supporting a platform does not mean accepting an arbitrary game from that platform as a mission. glTF 2.0 / GLB is the canonical interchange for scene structures, meshes, materials, animations and skins.
+
+A separate standalone Mission Studio — for mission browsing, publishing, project management or simpler workflows if creators prove a need — is **deferred**, never a v1 dependency. See §24 for its position in the authoritative development order.
 
 ### 2.3 ZERO Mission Ecosystem
 
@@ -114,124 +122,164 @@ It may eventually include:
 - Creator attribution.
 - Reporting and moderation.
 
-The distribution service must not be required for offline gameplay. The game must be able to launch an already-installed mission without contacting a server.
+The distribution service must not be required for offline gameplay. The game must be able to launch an already-installed mission without contacting a server. Execution modes and authority are covered in §20.
 
-## 3. Core game architecture
+## 3. Runtime architecture — five logical layers
 
-The architecture is divided into independently testable layers.
+The architecture is divided into five **logical ownership boundaries inside one runtime**, not five separately running applications. A single Godot process may contain all five; they may be split by execution mode later without changing their contracts. The ZERO Creator Plugin is an authoring-time front end over these contracts, never a sixth layer.
 
-### 3.1 Platform layer
+| # | Logical layer | Owns | Does not own |
+| --- | --- | --- | --- |
+| L1 | **Player and Avatar** | Player profile, selected character, appearance, progression, equipment, applicable attributes and persistent character data | Mission world state, simulation outcomes, mission progress |
+| L2 | **Simulation** | Authoritative physics, physiology, locomotion, AI, environment, object behaviour, vehicle dynamics, perception, damage/injury, medical computation and mechanisms | Mission objectives, capability lifecycle, presentation state |
+| L3 | **Capability** | Stateless activation/configuration façades and their declared contracts | Authoritative state, budget decisions, mission identity |
+| L4 | **Mission Runtime** | Loading, configuration, world setup, objectives, event graphs, mission rules, mission UI configuration, mission save state, cleanup and declared capability activation | Global engine state, player identity, another mission's data |
+| L5 | **Presentation and Platform** | Camera profiles, rendering, animation playback, lighting, HUD rendering, contextual prompts, audio playback, accessibility, touch controls; Android lifecycle, physical input detection and mapping, file access, audio devices, display configuration, local storage facility, network connectivity, permissions, device performance, engine diagnostics, host execution facilities and the central fidelity/budget scheduler | Authoritative simulation truth, mission objectives, player identity |
 
-Responsible for platform-specific functionality:
+### 3.1 Responsibility mapping: former six layers → five adopted layers
 
-- Android lifecycle.
-- Input device detection.
-- Touch input.
-- File access.
-- Audio devices.
-- Display configuration.
-- Local storage.
-- Network connectivity.
-- Permissions.
-- Device performance information.
+Every responsibility of the former Platform, Core runtime, Simulation, Gameplay capability, Mission runtime and Presentation layers is assigned below. The invariant rows preserve the constraints attached to those layers; no former responsibility is dropped. Where a responsibility legitimately has more than one destination, both destinations and the dividing rule are stated.
 
-Platform-specific code must not leak into mission logic or simulation systems.
+#### Former Platform layer
 
-### 3.2 Core runtime layer
+| ID | Former responsibility | Destination | Boundary / dividing rule |
+| --- | --- | --- | --- |
+| P1 | Android lifecycle | L5 | Host/application lifecycle. Mission phase lifecycle remains L4 (C12). |
+| P2 | Input device detection | L5 | Platform edge, exposed to L5 input mapping (C5) through an explicit interface. |
+| P3 | Touch input | L5 | Same as P2; touch controls (V10) also live in L5. |
+| P4 | File access | L5 | Platform facility only; no direct file access from L1–L4. |
+| P5 | Audio devices | L5 | Device/playback edge; audio propagation remains L2 (S8). |
+| P6 | Display configuration | L5 | Platform edge consumed by rendering (V4). |
+| P7 | Local storage | L5 | Storage facility. Mission save content is owned by L4 (M10), player/character data by L1. |
+| P8 | Network connectivity | L5 | Connectivity at the platform edge. Authority semantics cross the L2/L5 boundary through `SimulationAuthority` (§20). |
+| P9 | Permissions | L5 | Platform permission surface; grant policy remains the package manager / runtime validator (§11). |
+| P10 | Device performance information | L5 | Feeds the central fidelity/budget facility (§14); never a mission-owned budget knob. |
+| P11 | Platform code must not leak into mission logic or simulation systems | Preserved across L1–L4 | Enforced by the dependency rules in §3.2. |
 
-Owns:
+#### Former Core runtime layer
 
-- Game lifecycle.
-- Scene and world loading.
-- Entity management.
-- Component registration.
-- Event dispatching.
-- Time management.
-- Simulation scheduling.
-- Resource management.
-- Save/load coordination.
-- Capability registration.
-- Mission lifecycle.
-- Runtime diagnostics.
+| ID | Former responsibility | Destination | Boundary / dividing rule |
+| --- | --- | --- | --- |
+| C1 | Game lifecycle | L5 (host lifecycle) + L4 (mission phase lifecycle) | One owner per phase: engine boot/host in L5, mission lifecycle in L4. No duplicated controller. |
+| C2 | Scene and world loading | L4 | Mission world/entry-point loading; raw file/asset access supplied by L5 (P4/P7). |
+| C3 | Entity management | L2 (authoritative simulation entities) + L4 (mission-scoped creation, namespace and teardown) | Simulation owns entity state; the mission owns the entity namespace and releases its entities on unload. |
+| C4 | Component registration | L2 | Godot Nodes, Resources and scene composition are the mechanism; no custom ECS or DI framework without evidence. |
+| C5 | Input mapping | L5 | Physical detection → mapping → gameplay/capability action is one chain; capabilities declare input actions in L3 (§9). |
+| C6 | Event dispatching | L4 (mission events/event graphs) + L2 (simulation-internal events) | One authoritative event mechanism, no competing buses. |
+| C7 | Time | L5 (host clock/time source) | Simulation consumes time through L2 interfaces; mission does not own time. |
+| C8 | Simulation scheduling | L5 | Central fidelity-tier assignment and budget enforcement at the engine-host edge (D-002.1, §14). |
+| C9 | Resource management | L4 (mission-owned) + L5 (platform/asset) + L2 (authoritative simulation state) | Ownership follows the state owner; unload releases mission-owned resources. |
+| C10 | Save/load coordination | L4 (mission save) + L1 (player profile/character data); L5 provides storage | Preserves save isolation. |
+| C11 | Capability registration | L3 | The capability layer owns the registry and contract; L4 activates declared capabilities. |
+| C12 | Mission lifecycle | L4 | Unchanged responsibility, now explicitly inside Mission Runtime. |
+| C13 | Runtime diagnostics | L5 (engine/host) + L4 (structured mission-scoped) | One controlled diagnostic contract; never an unrestricted mission API. |
+| C14 | Load/coordinate capabilities without knowing their internal implementation | Preserved at the L4→L3 boundary | Restated in §3.2. |
 
-The core runtime knows how to load and coordinate capabilities without knowing every capability's internal implementation.
+#### Former Simulation layer
 
-### 3.3 Simulation layer
+| ID | Former responsibility | Destination | Boundary / dividing rule |
+| --- | --- | --- | --- |
+| S1 | Physics | L2 | Authoritative physical outcome. |
+| S2 | Locomotion | L2 | Authoritative movement state; traversal façades in L3 are actions only. |
+| S3 | Physiology | L2 | Owns injury, bleeding, pain, consciousness, death, fatigue/hydration/temperature. |
+| S4 | Object manipulation | L2 | Physics + interaction affordance system owns the outcome; the interaction façade is L3 (G12). |
+| S5 | Environmental conditions | L2 | Includes lighting/visibility as simulation input; rendering/HUD remains L5. |
+| S6 | Vehicle dynamics | L2 | Owns vehicle state, damage and fuel. |
+| S7 | Perception/detection | L2 | Independent of mission objectives; NPC awareness is simulation state. |
+| S8 | Audio propagation | L2 | Audio playback is L5. |
+| S9 | AI decision-making | L2 | Mission supplies objectives/constraints, never AI internals. |
+| S10 | Damage/injury | L2 | Physiology/physics own the consequence; presentation only reflects it. |
+| S11 | Medical treatment | L2 (computation and state) | The L3 medical capability is the activation/UI façade over this owner. |
+| S12 | Mechanisms (puzzles/mechanisms) | L2 | Mechanism behaviour is simulation; objective interpretation is L4. |
+| S13 | Independence from mission objectives; authoritative state; mission defines objective, simulation determines outcome | Preserved in L2 | Rule 23. |
 
-Implements reusable real-world-inspired behaviour:
+#### Former Gameplay capability layer
 
-- Physics.
-- Character locomotion.
-- Human physiology.
-- Object manipulation.
-- Environmental conditions.
-- Vehicle dynamics.
-- Perception and detection.
-- Audio propagation.
-- AI decision-making.
-- Damage and injury.
-- Medical treatment.
-- Puzzles and mechanisms.
+| ID | Former responsibility | Destination | Boundary / dividing rule |
+| --- | --- | --- | --- |
+| G1 | Movement | L3 | Stateless façade over L2 locomotion. |
+| G2 | Stealth | L3 | Façade over L2 locomotion/perception; no stealth state in L3. |
+| G3 | Combat | L3 | Optional; missions need not include weapons. |
+| G4 | Driving | L3 | Façade over L2 vehicle dynamics/physics. |
+| G5 | Climbing | L3 | Façade over L2 locomotion. |
+| G6 | Swimming | L3 | Façade over L2 locomotion/environment. |
+| G7 | Hacking | L3 | Only with a concrete requirement and defined contract (rule 20). |
+| G8 | Medical treatment | L3 | Façade over L2 physiology (S11). |
+| G9 | Investigation | L3 | Façade over L2 perception/interaction. |
+| G10 | Equipment | L3 | Façade; persistent character equipment belongs to L1, mission inventory policy to L4. |
+| G11 | Communication | L3 | Façade; network transport is L5, authority is §20. |
+| G12 | Object manipulation | L3 | Façade over L2 physics + affordances (S4). |
+| G13 | Stable interface | L3 contract | Expanded to the 11-field contract in §9. |
+| G14 | Explicit dependencies | L3 contract | Declared and validated before activation. |
+| G15 | Lifecycle management | L3 contract | Activation/shutdown declared; no state retained between missions. |
+| G16 | Configuration schema | L3 contract | Versioned schema (rule 4). |
+| G17 | Resource limits | L3 contract | Declared budget; never self-assigned degradation policy. |
+| G18 | Stateless façade; never owns, duplicates or writes authoritative state | Preserved in L3 | Save/Network interface fields do not grant state ownership (§9). |
 
-Simulation systems are independent of mission-specific objectives. Physics does not know that a mission requires pushing a cabinet in front of a door; it simulates mass, contact and interaction. The mission defines the objective; the simulation determines the physical outcome.
+#### Former Mission runtime layer
 
-### 3.4 Gameplay capability layer
+| ID | Former responsibility | Destination | Boundary / dividing rule |
+| --- | --- | --- | --- |
+| M1 | Mission initialization | L4 | Unchanged. |
+| M2 | Capability activation | L4 | Activates only declared capabilities via the L3 contract. |
+| M3 | Configuration | L4 | Mission configuration, including avatar binding and camera profile selection; values remain declarative. |
+| M4 | World setup | L4 | Uses L5 loading facilities; world content is mission data. |
+| M5 | Objective tracking | L4 | Mission interprets simulation outcomes. |
+| M6 | Mission events | L4 | Event graphs/state graphs are declarative mission logic. |
+| M7 | Mission UI | L4 (configuration) + L5 (HUD/prompt rendering) | Explicit split retained. |
+| M8 | Completion | L4 | Objective outcome only, determined from authoritative state. |
+| M9 | Failure | L4 | Same as M8. |
+| M10 | Mission save state | L4 | Namespaced by `creatorId::missionId::majorVersion`; never mixed with L1 player data. |
+| M11 | Cleanup/unloading | L4 | Releases mission-owned resources, subscriptions, entities, network identities and capability activations, and reverts mission-scoped avatar changes (D-002.3). |
+| M12 | No global engine state ownership/modification; no leftover state, subscriptions, entities or resources on unload | Preserved in L4 | Rules 7, 15, 22. |
 
-Capabilities expose reusable gameplay functionality to missions:
+#### Former Presentation layer
 
-- On-foot movement.
-- Stealth.
-- Combat.
-- Driving.
-- Climbing.
-- Swimming.
-- Hacking.
-- Medical treatment.
-- Investigation.
-- Equipment usage.
-- Communication.
-- Object manipulation.
+| ID | Former responsibility | Destination | Boundary / dividing rule |
+| --- | --- | --- | --- |
+| V1 | Character animation | L5 | Driven by L2 authoritative state; presentation never writes back. |
+| V2 | Camera | L5 | Now camera profiles selected by L4 configuration; a camera change never creates a new gameplay system. |
+| V3 | Lighting | L5 (rendering) | Lighting/visibility *state* remains L2. |
+| V4 | Rendering | L5 | Unchanged. |
+| V5 | HUD | L5 | HUD *configuration* remains L4 (M7). |
+| V6 | Contextual prompts | L5 | Rendered from affordances declared in L2 and actions declared in L3. |
+| V7 | Audio | L5 (playback) | Propagation remains L2 (S8). |
+| V8 | Visual injury indicators | L5 | Reflects L2 physiology/damage; never determines it. |
+| V9 | Accessibility | L5 | Presentation setting; never a gameplay rule. |
+| V10 | Touch controls | L5 | Physical detection and mapping also in L5 (P3/C5); capability actions remain L3. |
+| V11 | Consumes simulation state, never source of truth; visual injury reflects physiology/damage | Preserved in L5 | Rules 13 and 23. |
 
-A capability has a stable interface, explicit dependencies, lifecycle management, configuration schema and resource limits. **A capability is a stateless activation/configuration façade over simulation interfaces; it never owns, duplicates or writes authoritative state.** The owning simulation subsystem remains the single source of truth.
+**Completeness check:** P1–P11, C1–C14, S1–S13, G1–G18, M1–M12 and V1–V11 are all assigned. Only Platform and Core runtime cease to be separate layers; their responsibilities are distributed, not deleted. New responsibilities introduced by the adopted vision — L1 avatar/profile and rig contract, `SimulationAuthority` execution modes, capability Events/Save/Network fields, the `.zero-mission` ZIP layout and Godot 4.7.2 authoring — are specified in §4, §9, §11 and §20 and in the companion specifications.
 
-### 3.5 Mission runtime layer
+### 3.2 Dependency direction
 
-Loads and coordinates a particular mission:
+Allowed edges: L4→L3 (activate/configure declared capabilities, no internals), L4→L2 (mission importance, read state, request actions), L4→L1 (request active avatar; no identity writes), L3→L2 (activate/configure façades, read state, request actions; no state writes), L2→L1 (read L1 attributes at instantiation through an explicit interface; no persistent writes), L5→L4 (host launches/unloads missions, supplies validated permissions, storage, importance and visibility), L5→L2 (consume state for rendering/audio/HUD; supply `LocalAuthority`/`NetworkAuthority` behind the L2-facing abstraction), L5→L1 (persist player data only through L1-owned contracts).
 
-- Mission initialization.
-- Capability activation.
-- Mission configuration.
-- World setup.
-- Objective tracking.
-- Mission events.
-- Mission-specific UI.
-- Mission completion.
-- Mission failure.
-- Mission save state.
-- Cleanup and unloading.
+Forbidden edges: upward or cyclic edges into L1/L2/L3 internals; any mission package → OS, native code, unrestricted files, network, another mission's state or global engine state; L3 or L5 presentation → authoritative state writes; L4 → budget or degradation policy; two competing event buses, registries, save formats or diagnostic formats for the same concept.
 
-A mission must not own or directly modify global engine state.
+## 4. Character simulation, avatar and humanoid rig
 
-### 3.6 Presentation layer
+The character is a simulated human entity, not simply a model that can move, shoot and receive damage. It is also the player's persistent identity, owned by the player rather than by any mission.
 
-Handles what the player sees and hears:
+### 4.0 Avatar and Character Profile System (L1)
 
-- Character animation.
-- Camera systems.
-- Lighting.
-- Rendering.
-- HUD.
-- Contextual interaction prompts.
-- Audio.
-- Visual injury indicators.
-- Accessibility settings.
-- Touchscreen controls.
+The ZERO Avatar and Character Profile System is a formal engine-level system. A profile exists independently of missions and owns player identity, appearance, selected body model, equipment, progression, applicable attributes and persistent character data. Only L1 writes persistent profile data.
 
-Presentation consumes simulation state; it never becomes the source of truth for gameplay. Visual injury reflects physiology/damage state.
+The mission runtime requests the active avatar through an explicit provider:
 
-## 4. Character simulation
+```gdscript
+var player_character = avatar_provider.get_active_avatar()
+```
 
-The character is a simulated human entity, not simply a model that can move, shoot and receive damage.
+A mission binds the active avatar with `avatar_binding: active_profile` and must not load, define or substitute its own player character definition. **A mission never replaces player identity.**
+
+A mission MAY define starting location, outfit restrictions, equipment and weapon availability, inventory restrictions, character movement restrictions and temporary mission conditions. It MUST NOT silently replace the selected character. Female and male models may differ in body shape, proportions, clothing and appearance while sharing the same gameplay animation interfaces.
+
+Mission-applied outfit, equipment and temporary conditions are **mission-scoped policies** (D-002.3): they apply only inside that mission context and are **reverted on mission unload**. A mission never silently persists identity or character changes; unload must leave the profile intact so a second mission can use the same character. In online execution each participant brings their own permitted avatar; missions control roles and permitted actions, not identity. See [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §2 for the binding contract.
+
+### 4.0.1 Humanoid Rig Contract
+
+Every supported player avatar must satisfy the engine-level Humanoid Rig Contract. It defines required skeleton structure, bone naming conventions, root and character orientation, animation retargeting rules, standard locomotion animations, interaction animation requirements, equipment attachment points and physics/collision conventions. L1 supplies a compatible selected body, L2 consumes its physics/collision/animation interfaces and L5 performs retargeting and rendering. The contract prevents per-mission character animation and allows perspective changes without an identity change.
 
 ### 4.1 Locomotion
 
@@ -411,7 +459,7 @@ Death is a real terminal state, not an animation followed by health reset. Disti
 - Irreversible physiological failure.
 - Death.
 
-Mission configuration determines consequences: mission failure, checkpoint restart, permanent character loss, persistent campaign consequences or recovery by another character in multiplayer. Never arbitrarily revive a dead character unless the mission explicitly defines a fictional mechanic permitting it.
+Mission configuration determines **mission-level** consequences — mission failure, checkpoint restart, mission-scoped loss, recovery by another character in online execution — interpreted from authoritative physiological state. Persistent character or campaign consequences, if any, are written only by L1 (the player-owned profile), never silently by a mission. Never arbitrarily revive a dead character unless the mission explicitly defines a fictional mechanic permitting it.
 
 ### 5.7 Medical treatment
 
@@ -476,7 +524,9 @@ Examples:
 - Identifying a sound or visual clue.
 - Solving spatial or logical problems.
 
-Puzzles should not be disconnected minigames. A player may move a heavy object to reach a high switch; the object has real mass, collision and friction. Mission Studio offers puzzle templates and a general-purpose mechanism system.
+Puzzles should not be disconnected minigames. A player may move a heavy object to reach a high switch; the object has real mass, collision and friction. The ZERO Creator Plugin offers puzzle templates and a general-purpose mechanism system at authoring time.
+
+**Content safety:** chemistry and science puzzles use abstract, fictionalized reactions and conditions only. No real explosive formulations, precursor lists or construction instructions may appear in mission content, documentation examples or capability configuration. For a chemical-bomb premise, implement an abstract reaction puzzle; see [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §9 and [`CAPABILITY_API.md`](CAPABILITY_API.md) §3.
 
 ## 8. AI and NPC behaviour
 
@@ -496,23 +546,37 @@ Separate perception, memory, decision-making, navigation, action execution and s
 
 ## 9. Capability system
 
-Capabilities are reusable gameplay modules missions request. **A capability is a stateless activation/configuration façade over simulation interfaces: it activates, configures and exposes actions and UI, but never owns, duplicates or writes authoritative state.** The owning simulation subsystem remains the single source of truth; a capability may request actions and read state only through explicit interfaces.
+Capabilities are reusable gameplay modules missions request. **A capability is a stateless activation/configuration façade over simulation interfaces: it activates, configures and exposes actions and UI, but never owns, duplicates or writes authoritative state.** The owning simulation subsystem remains the single source of truth; a capability may request actions and read state only through explicit interfaces. A capability is an independently maintained subsystem exposing supported actions and behaviours, not merely a button: a driving capability covers the vehicle controller, physics integration, vehicle state, inputs, appropriate animations and emitted events, and a mission activates/configures it without implementing driving. Combat is optional; no mission is forced into a combat or control scheme.
 
-A capability exposes:
+Every capability defines the following 11-field common contract. Normative field semantics belong to [`CAPABILITY_API.md`](CAPABILITY_API.md) §2; the table is the architecture-level summary.
 
-- Unique identifier.
-- Version.
-- Dependencies.
-- Configuration schema.
-- Runtime interfaces.
-- Input actions.
-- UI contributions.
-- Simulation integrations.
-- Resource requirements.
-- Permission requirements.
-- Lifecycle hooks.
+| Field | Purpose |
+| --- | --- |
+| Capability ID | Unique identity |
+| Version | Compatibility |
+| Dependencies | Other required capabilities |
+| Configuration schema | Valid settings |
+| Actions | Supported player/NPC actions |
+| Events | Events it emits or consumes |
+| Lifecycle | Activation and shutdown |
+| Save interface | Persistent state |
+| Network interface | Replication and authority rules |
+| Resource budget | Expected performance cost |
+| Permissions | Access to approved runtime facilities |
 
-### Capability catalogue
+The three predecessor declarations from the earlier contract are **retained as explicitly named sub-declarations**, not dropped and not promoted to new top-level fields:
+
+| Predecessor declaration | Retained as |
+| --- | --- |
+| Runtime interfaces | Sub-declaration under **Actions / Events**: the explicit runtime surface through which declared actions and events cross layers |
+| UI contributions | Sub-declaration under **Actions**: input actions and HUD/prompt contributions owned through the runtime |
+| Simulation integrations | Sub-declaration under **Dependencies**: declared simulation systems the façade reads or requests through explicit interfaces |
+
+`Save interface` and `Network interface` are **declarative descriptors** of how the authoritative owner persists or replicates state; they do not make a capability a state owner or grant authority. Authoritative state stays with its owner: identity → L1 Avatar Profile; injury/blood loss → L2 Physiology; movement → L2 Character Movement; object mass → L2 Physics; mission progress → L4 Mission Runtime; network ownership → `SimulationAuthority` (§20). The runtime registers and coordinates capabilities without embedding their internals, resolves dependencies before activation and reports a controlled diagnostic on failure.
+
+### Capability catalogue — long-term candidates, not v1 capabilities
+
+The families below are a long-term catalogue. **Most are future modules; only the capabilities required for Building Escape are in the first release.** Every other family becomes a capability only when it has a concrete requirement, a defined contract, compatibility checks and validation (rule 20). Use Godot Nodes, Resources and scene composition; do not invent a custom ECS or dependency-injection framework without evidence.
 
 Character capabilities:
 
@@ -603,57 +667,61 @@ Social capabilities:
 - Team relationships.
 - NPC communication.
 
-Advanced capabilities:
+Simulation/science capabilities (future):
 
-- Multiplayer.
-- Cooperative interaction.
-- Team roles.
-- Medical specialists.
-- Organization systems.
-- Character progression.
-- Persistent campaigns.
+- Physics: mass, weight, force, friction, torque, pressure, momentum, collision and mechanisms.
+- Chemistry simulation: substances, compatibility, reactions, temperature, concentration and conditions — abstract fictionalized puzzles only (§7).
+- Electrical systems: circuits, switches, voltage, current, supplies and faults.
+- Human physiology: injury, bleeding, pain, fatigue, consciousness, treatment and death.
 
-This is a long-term catalogue, not a first-release requirement.
+Vehicle and scenario capabilities (future):
+
+- Racing: laps, checkpoints, timers, positions, AI and finish.
+- Pursuit: awareness, pursuit logic, evasion, roadblocks and escape.
+
+Advanced capabilities (future):
+
+- Multiplayer as an execution mode (§20), cooperative interaction and team roles.
+- Medical specialists, organization systems, character progression and persistent campaigns.
+
+This is a long-term catalogue, not a first-release requirement. Other families named in [`CAPABILITY_API.md`](CAPABILITY_API.md) §3 — Traversal, Ranged, Survival, Social, Environment and Communication — are likewise candidates, not commitments.
 
 ## 10. Mission architecture
 
-Every mission is an independent content package executed by the shared ZERO runtime.
+Every mission is an independent content package executed by the shared ZERO runtime. [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) is the normative mission-facing specification; this section states the architecture-level contract.
 
 A mission defines:
 
 - Identity and metadata.
 - World and environment.
-- Starting conditions.
-- Characters and NPCs.
-- Available capabilities.
-- Capability configuration.
-- Objectives.
-- Events.
-- Triggers.
-- Mission rules.
-- UI configuration.
-- Audio and presentation.
+- Starting conditions, spawns, NPC placement and configuration.
+- Player binding through `avatar_binding: active_profile` — never a mission-owned player character.
+- Available capabilities and their configuration.
+- Objectives, events, triggers and state-graph transitions.
+- Mission rules and restrictions.
+- Camera/presentation profile and UI/audio configuration.
+- Execution modes and authority declaration (§20).
 - Save-state requirements.
 - Completion and failure conditions.
 
 ### Mission lifecycle
 
-1. Discover package.
-2. Validate package.
-3. Resolve dependencies.
+1. Discover the package.
+2. Validate the package against its schema.
+3. Resolve dependencies and check runtime compatibility.
 4. Load mission configuration.
 5. Create an isolated mission context.
-6. Activate required capabilities.
-7. Load the world.
-8. Initialize entities and NPCs.
-9. Initialize objectives and event subscriptions.
-10. Start simulation.
-11. Save mission state as required.
+6. Bind the player by requesting the active avatar through the avatar provider.
+7. Activate declared capabilities in dependency order.
+8. Load the world and initialize entities and NPCs.
+9. Initialize objectives, event subscriptions and the state graph.
+10. Start simulation under centrally assigned fidelity tiers.
+11. Save mission state inside the mission namespace as required.
 12. Complete, fail or exit mission.
-13. Release mission-owned resources.
-14. Destroy mission context.
+13. Release mission-owned resources, subscriptions, entities and capability activations, and revert mission-scoped avatar changes (D-002.3).
+14. Destroy the mission context.
 
-A mission must not leave behind global state, event subscriptions, entities or resources after unload.
+A mission must not leave behind global state, event subscriptions, entities or resources after unload. The runtime, not the mission, resolves dependencies, coordinates capability lifecycle, enforces budgets and owns diagnostics.
 
 ### Mission isolation
 
@@ -662,82 +730,73 @@ Each mission has its own:
 - World context.
 - Entity namespace.
 - Event namespace.
-- Save namespace.
+- Save namespace, keyed by `creatorId::missionId::majorVersion`.
 - Objective state.
 - Configuration.
 - Resource ownership.
 - Capability activation list.
+- Network state and entity replication identity where an online execution mode is declared.
 
-Missions activate only the capabilities they declare. A mission cannot modify another mission's save data or global engine settings. Mission content cannot have unrestricted access to the OS, local files or network.
+Player identity, profile and character data remain in L1 and are never part of a mission's namespace; a mission's avatar changes are temporary and reverted at unload. Missions activate only the capabilities they declare. A mission cannot modify another mission's save data or global engine settings. Mission content cannot have unrestricted access to the OS, local files or network.
 
 ## 11. Mission package format and installation
 
-Mission packages are portable, versioned and independently installable. Use a defined format such as `.zero-mission`.
-
-Illustrative structure:
+Mission packages are portable, versioned and independently installable: a single `mission-name.zero-mission` file, a ZIP-compatible archive with the `.zero-mission` extension. [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §6 is the normative format reference; the tree below is illustrative of its directory names and file roles.
 
 ```text
-building_escape.zero-mission
+laboratory_escape.zero-mission
 ├── manifest.json
 ├── mission.json
-├── capabilities/
-│   └── configuration/
-├── world/
-│   ├── level_data/
-│   └── environment_data/
-├── entities/
-│   ├── characters/
-│   ├── objects/
-│   └── vehicles/
-├── objectives/
-├── events/
-├── ui/
+├── world/{level.glb, environment.json}
+├── entities/{objects/, npcs/, vehicles/}
+├── capabilities/configurations/
+├── logic/{objectives.json, events.json, state_graph.json}
+├── presentation/{camera.json, ui.json}
 ├── audio/
+├── textures/
 ├── localization/
-├── assets/
 ├── thumbnails/
-└── integrity/
+└── integrity/hashes.json
 ```
 
-The actual format must be specified and versioned before editor and runtime implementation.
+`world/level.glb` is the canonical glTF 2.0 / GLB interchange for scene structure, meshes, materials, animations and skins. `mission.json` is the declarative entry point and must contain an objective/event graph, never executable script. JSON is the canonical machine-readable mission definition and JSON Schema validates structure before installation and load.
+
+The manifest declares the avatar binding (`active_profile`), camera profile and execution modes alongside identity, versions, capabilities, dependencies, permissions, size and integrity metadata; the real schema must define exact version ranges, dependency requirements, compatibility rules and supported execution modes. The bundled Building Escape mission uses exactly this format and the same loader as community missions.
 
 ### Manifest
 
-Contains:
+Contains, in addition to the fields fixed by [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §6:
 
-- Mission ID.
-- Mission name.
-- Description.
-- Creator ID.
-- Package version.
+- Mission ID and creator ID (composite namespace `creatorId::missionId::majorVersion`).
+- Mission name and description.
+- Package version, format and format version.
 - Minimum compatible runtime version.
 - Supported platform.
-- Required capabilities.
-- Capability version constraints.
+- Required capabilities and capability version constraints.
 - Dependencies.
+- Player configuration, including `avatar_binding: active_profile`.
+- Presentation configuration, including the camera profile.
+- Execution modes and maximum players.
 - Package size.
-- Entry point.
+- Entry point (`mission.json`).
 - Asset references.
 - Permissions.
 - Content rating.
-- Integrity metadata.
-- Optional signature information.
+- Integrity metadata and optional signature information.
 
 ### Installation workflow
 
-1. Player opens the mission browser.
-2. Player selects a mission.
-3. Game retrieves package metadata.
-4. Game checks compatibility.
-5. Game checks required capabilities and dependencies.
-6. Package downloads to a temporary staging directory.
-7. Game verifies integrity and authenticity where signatures are available.
-8. Package is safely extracted.
-9. Mission validator checks structure and references.
-10. Game commits the installation.
-11. Mission appears in installed mission library.
+1. Find the mission (player opens the browser or selects a mission).
+2. Download the package to a temporary staging directory.
+3. Verify integrity, and authenticity where official signatures are available.
+4. Check runtime compatibility.
+5. Check required capabilities.
+6. Check assets and dependencies.
+7. Validate configuration, schema and references.
+8. Install into the mission library (safe extraction, then commit).
+9. Launch offline where supported.
 
-Installation is transactional. Incomplete or invalid packages never become active installed missions.
+Installation is transactional: staging → compatibility/dependency checks → integrity → validation → safe extraction → commit. Incomplete or invalid packages never become active installed missions. See [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §7 for the normative sequence.
 
 ### Package integrity and trust
 
@@ -755,7 +814,7 @@ Mission logic initially uses:
 - Allowlisted actions.
 - Validated references to runtime capabilities.
 
-Advanced extensions may eventually use restricted scripting with explicit permissions, resource limits and a carefully defined API.
+Advanced capability development is a separately reviewed, versioned and trusted-channel distribution path, not an ordinary mission package. Restricted portable scripting remains a later investigation with explicit permissions, resource limits and a carefully defined API; none is part of v1. Ordinary mission logic stays declarative.
 
 ### Permission model
 
@@ -782,7 +841,7 @@ Limits are enforced by the installer and **must not rely on package-declared siz
 
 ### Format restrictions
 
-Script-bearing formats are denied: reject `.gd`, `.gdc`, `.gdextension`, `.so`, `.dll`, `.exe`, `.apk`, `.jar`, `.py`, `.js` execution, script-bearing `.tscn`/`.tres`, shaders used as executable content and arbitrary `res://`/`user://` references. The mission entry point must be a declarative `mission.json` objective/event graph. Packaged asset extensions are restricted to an allowlist.
+Script-bearing formats are denied: reject `.gd`, `.gdc`, `.gdextension`, `.so`, `.dll`, `.exe`, `.apk`, `.jar`, `.py`, `.js` execution, script-bearing `.tscn`/`.tres`, shaders used as executable content and arbitrary `res://`/`user://` references. The mission entry point must be a declarative `mission.json` objective/event graph. Packaged asset extensions are restricted to an allowlist. **Godot `EditorPlugin` GDScript is authoring-time only and is never packaged or executed as mission content.**
 
 ### Mission identity and save namespace
 
@@ -796,105 +855,46 @@ Mission identity is composite and namespaced: `creatorId::missionId::majorVersio
 
 Mission manager supports version checks, package updates, update rollback, dependency resolution, uninstallation, orphaned asset cleanup, save compatibility checks and installed package verification. Updates must not silently destroy player progress; an update that cannot migrate safely is rejected with a structured diagnostic and the existing player progress is preserved.
 
-## 12. ZERO Mission Studio
+## 12. ZERO Creator Plugin (Godot EditorPlugin)
 
-Mission Studio is the primary creation environment: a professional desktop editor, not merely a configuration screen.
+The v1 creation environment is the **ZERO Creator Plugin**: a Godot `EditorPlugin` written in GDScript that adds a `ZERO CREATOR` section to the existing Godot editor. It replaces the earlier standalone-desktop-studio concept. A separate Mission Studio is deferred pending proven creator need (§2.2, §24).
 
-### Main editor areas
+### Editor areas (`ZERO CREATOR` docks)
 
-Scene and world editor:
+The plugin adds these sections while reusing Godot's 3D viewport, scene hierarchy, inspector, animation tools, asset importing, physics inspection and play-in-editor testing environment. A custom 3D editor is not built.
 
-- 3D viewport.
-- Object placement.
-- Scene hierarchy.
-- Environment configuration.
-- Terrain and geometry tools.
-- Lighting.
-- Collision visualization.
-- Navigation visualization.
-
-Entity editor:
-
-- Character placement.
-- NPC configuration.
-- Object configuration.
-- Vehicle placement.
-- Component inspection.
-- Physics properties.
-- Interaction definitions.
-
-Mission editor:
-
-- Objective graph.
-- Event graph.
-- Trigger configuration.
-- Mission state transitions.
-- Completion and failure conditions.
-
-Capability editor:
-
-- Browse available capabilities.
-- Enable and disable capabilities.
-- Configure capability settings.
-- Inspect dependencies.
-- Preview registered controls.
-- Validate capability compatibility.
-
-AI editor:
-
-- Patrol routes.
-- Perception settings.
-- Behaviour graphs.
-- Search patterns.
-- Investigation rules.
-- NPC objectives.
-
-Puzzle editor:
-
-- Mechanism placement.
-- Logic connections.
-- Physical constraints.
-- Conditions.
-- Inputs and outputs.
-
-UI editor:
-
-- Contextual actions.
-- Mission-specific HUD.
-- Control layouts.
-- Interaction prompts.
-- Accessibility configuration.
-
-Testing tools:
-
-- Play-in-editor.
-- Simulation pause and step.
-- Time scaling.
-- Entity inspection.
-- Physics inspection.
-- AI perception visualization.
-- Physiological state inspection.
-- Event logs.
-- Performance profiling.
-- Mission validation.
+- **Mission Configuration** — identity, versions, dependencies, mission rules.
+- **Player Configuration** — `avatar_binding: active_profile`, spawn point and equipment policy; never a mission-owned player character.
+- **Capabilities** — browse, enable/disable, configure, inspect dependencies, validate compatibility and preview registered controls.
+- **Camera and Views** — select a presentation profile (§13.1), not a gameplay capability.
+- **Objectives / Event Graph** — objective graph, event graph, triggers, state transitions, completion and failure conditions.
+- **AI Configuration** — patrol routes, perception settings, behaviour graphs, search patterns and investigation rules.
+- **Physics Configuration** — object properties, collision visualization and mechanism constraints.
+- **UI and Controls** — contextual actions, mission HUD, control layouts, interaction prompts and accessibility configuration.
+- **Multiplayer Configuration** — declared execution modes and authority model (§20).
+- **Mission Testing** — play-in-editor, simulation pause and step, time scaling, entity/physics/AI/physiology inspection, event logs and performance profiling.
+- **Validation** — schema, reference, capability and compatibility checks.
+- **Export Mission** — produce a `.zero-mission` package in the shared format.
 
 ### Shared runtime contracts
 
-Mission Studio and the Android game must use the same schemas and definitions for mission data. The editor must not invent a separate mission format the game interprets differently.
+The plugin and the Android game use the same schemas, capability definitions, asset conventions and simulation interfaces. The plugin must not invent a separate mission format the game interprets differently, and it must not reimplement simulation: **there is no second simulation engine**. Where practical, play-in-editor uses the same simulation code as the mobile runtime; the editor may add diagnostics only, and mission behaviour remains compatible with the mobile runtime. Plugin GDScript is **authoring-time only** and is never packaged or executed as mission content.
 
-Where practical, use the same engine simulation code for desktop previews and game execution. The editor may offer additional diagnostics, but mission behaviour remains compatible with the mobile runtime.
+### Authoring format and extensibility
 
-The Mission Studio desktop stack remains an open choice, but it **must either link the same simulation modules as the game or drive a headless ZERO runtime process**. It must not reimplement simulation. The Phase 5 stack choice must satisfy this requirement; Phase 5 work is conditional on, or neutral to, the selected stack.
+Authored content is saved as JSON with JSON Schema validation; 3D scenes, meshes, materials, animations and skins use glTF 2.0 / GLB as the canonical interchange. Three extensibility levels are supported:
 
-### Desktop editor architecture
+1. **Mission configuration:** select existing capabilities, configure them, place objects and characters, build objectives and rules — no programming.
+2. **Mission logic:** visual event graphs, state machines and approved actions (for example, door mechanism → power supply → puzzle condition → escape objective).
+3. **Advanced capability development:** experienced developers create new capabilities through an approved SDK/extension interface with compatibility checks, security restrictions, testing and platform validation — separately reviewed, versioned and distributed through trusted channels, never an ordinary mission package.
 
-Separate modules for project management, asset management, scene editing, entity editing, capability configuration, objective and event editing, simulation preview, validation, packaging and publishing. Support undo/redo, autosave, project versioning, asset references, dependency inspection and migration between project versions.
+Arbitrary native code stays out of ordinary mission packages. Godot is the first supported authoring environment, not a requirement of the package format; other tools may export into the same format later but cannot submit an arbitrary game as a mission. React, Electron and Tauri are not introduced in v1. A standalone Mission Studio remains a future consideration only if real creator feedback proves a need.
 
 ## 13. Dynamic controls and UI
 
 Controls are capability-driven. A mission does not define arbitrary low-level input handling; it requests registered actions from capabilities.
 
-Driving capability registers steer left/right, accelerate, brake, handbrake, change camera, exit vehicle. Stealth capability registers crouch, hide, lean, quiet movement. UI decides presentation on current device.
+A driving capability registers steer left/right, accelerate, brake, handbrake and exit vehicle; a stealth capability registers crouch, hide, lean and quiet movement. Camera framing is a **presentation profile** selected by the mission (§13.1), not a capability action and not a new gameplay system. UI decides presentation on the current device.
 
 ### Control architecture
 
@@ -909,6 +909,19 @@ Separate:
 Same gameplay action can be activated by touchscreen, keyboard, controller or future devices.
 
 Interface supports contextual controls, expandable action groups, configurable positions and sizes, sensitivity settings, accessibility options and device-specific layouts. Controls appear only when relevant and available.
+
+### 13.1 Camera and presentation profiles
+
+Camera/presentation systems are separate from gameplay capabilities. A mission selects one supported profile:
+
+- Third-person (exploration/action).
+- First-person (immersive simulation).
+- Side-on / 2.5D (fighting/platform).
+- Vehicle chase (racing/pursuit).
+- Cockpit (vehicle simulation).
+- Top-down (tactical/puzzle).
+
+Profiles are **presentation-only**: they change framing and interface, not gameplay rules, simulation authority or available actions. A different camera does not create a new gameplay system. The profile interface must be stable so future camera types can be added without rewriting the mission runtime, and presentation continues to read simulation state as the source of truth. L4 selects the profile; L5 renders it. See [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §4.
 
 ## 14. Simulation fidelity and performance
 
@@ -926,12 +939,12 @@ Tier 1–4 describe simulation fidelity. Tier A/B/C below describe operational d
 
 ### Scheduler contract
 
-- **Core runtime** owns fidelity-tier assignment and budget enforcement. Budgets and the degradation policy are enforced centrally, not by individual missions or capabilities.
-- **Mission runtime** supplies mission importance through an explicit interface.
-- **Presentation** supplies visibility through an explicit interface.
-- **Simulation systems** expose a fidelity-tier interface so the core runtime can change their fidelity.
+- **L5 Presentation and Platform, at the engine-host edge, owns fidelity-tier assignment and budget enforcement (D-002.1).** Budgets and the degradation policy are enforced centrally, not by a per-mission context, a capability or the simulation systems being governed.
+- **L4 Mission Runtime** supplies mission importance through an explicit interface.
+- **L5 presentation** supplies visibility through an explicit interface.
+- **L2 Simulation systems** expose a fidelity-tier interface so the central scheduler can change their fidelity.
 
-Tier assignment uses **relevance + distance + visibility + mission importance**, never distance alone. A distant mission-critical NPC may still need simulation.
+Tier assignment uses **relevance + distance + visibility + mission importance**, never distance alone. A distant mission-critical NPC may still need simulation. Capabilities and missions do not decide their own budgets or degradation policy.
 
 ### Performance rules
 
@@ -949,7 +962,7 @@ Tier assignment uses **relevance + distance + visibility + mission importance**,
 
 ### Provisional performance budgets
 
-These are provisional baseline targets to validate in Phase 0, not measured results. Phase 0 task 0.16 establishes the measured baseline; later device work must compare against these thresholds, not merely record numbers.
+These are provisional baseline targets to validate during early device validation, not measured results. A later baseline task must establish measured results on real hardware; subsequent device work must compare against these thresholds, not merely record numbers.
 
 Metrics and units:
 
@@ -972,7 +985,7 @@ Test workload: Building Escape vertical slice with one player, at least one purs
 
 ### Degradation tiers
 
-Degradation tiers are operational pass/fail states enforced by the core runtime:
+Degradation tiers are operational pass/fail states enforced by the L5 host scheduler:
 
 - **Tier A — Full:** all enabled capability visuals and fidelity active.
 - **Tier B — Reduced:** fewer dynamic shadows, reduced LOD distance and lower update rate for Tier 2 systems; Tier 1 unchanged.
@@ -999,18 +1012,21 @@ Every important state has one authoritative owner. **A capability is a stateless
 
 | State / concern | Authoritative owner |
 | --- | --- |
-| Injury, bleeding, pain, consciousness, death, fatigue, hydration, temperature stress and medical treatment | Physiology simulation |
-| Object manipulation and pushing/pulling/lifting/carrying; object mass and contacts | Physics + interaction affordance system |
-| Locomotion and stealth effects | Character locomotion + perception (not capability state) |
-| Driving, vehicle damage and fuel | Vehicle dynamics + physics |
-| Audio propagation | Simulation (audio propagation system) |
-| Audio playback | Presentation |
-| Lighting and visibility | Environment simulation |
-| Rendering and HUD rendering | Presentation |
-| Mission UI configuration | Mission runtime |
-| Mission progress and objective state | Mission runtime |
-| Input mapping | Core runtime |
-| Physical input detection | Platform layer |
+| Identity, profile, selected body, appearance, equipment and progression | L1 Avatar Profile (player-owned) |
+| Injury, bleeding, pain, consciousness, death, fatigue, hydration, temperature stress and medical treatment | L2 Physiology simulation |
+| Object manipulation and pushing/pulling/lifting/carrying; object mass and contacts | L2 Physics + interaction affordance system |
+| Locomotion and stealth effects | L2 Character locomotion + perception (not capability state) |
+| Driving, vehicle damage and fuel | L2 Vehicle dynamics + physics |
+| Audio propagation | L2 Simulation (audio propagation system) |
+| Audio playback | L5 Presentation |
+| Lighting and visibility | L2 Environment simulation |
+| Rendering and HUD rendering | L5 Presentation |
+| Mission UI configuration | L4 Mission runtime |
+| Mission progress and objective state | L4 Mission runtime |
+| Network ownership | `SimulationAuthority` (`LocalAuthority` offline / `NetworkAuthority` online) |
+| Input mapping | L5 Presentation and Platform |
+| Physical input detection | L5 Presentation and Platform (platform edge) |
+| Fidelity-tier assignment and budget enforcement | L5 Presentation and Platform (central scheduler) |
 | Package metadata | Package manager |
 | Player data and progress | Player data store, separate from mission packages |
 
@@ -1028,7 +1044,7 @@ A failure in one mission must not corrupt another mission or global player data.
 
 ### 15.8 Observability
 
-Structured diagnostics for mission loading, capability activation, entity creation, physics errors, AI decisions, simulation state changes, save/load, package validation and performance bottlenecks. Mission Studio exposes useful diagnostics without requiring source inspection. Diagnostics are structured and controlled; they must not become an unrestricted mission API or expose another mission's data.
+Structured diagnostics for mission loading, capability activation, entity creation, physics errors, AI decisions, simulation state changes, save/load, package validation and performance bottlenecks. L5 owns engine/host diagnostics and L4 owns structured mission-scoped diagnostics through one controlled contract; the ZERO Creator Plugin exposes useful diagnostics without requiring source inspection. Diagnostics must not become an unrestricted mission API or expose another mission's data.
 
 ## 16. Data architecture
 
@@ -1038,10 +1054,10 @@ Separate data categories:
 - **Capability data:** manifests, configuration schemas, supported actions.
 - **Mission data:** world setup, objectives, events, entities, configuration.
 - **Player data:** settings, installed missions, local progress, preferences.
-- **Character data:** identity, equipment, skills, persistent simulation state where supported.
+- **Avatar / character data:** the player-owned Avatar / Character Profile — identity, appearance, selected body model, equipment, skills, applicable attributes and persistent simulation state where supported. L1 is its sole owner; a mission never holds or persists it.
 - **Distribution metadata:** publisher identity, versions, descriptions, compatibility, release info.
 
-Never mix player save data with mission package contents. Mission updates must not overwrite player progress.
+Never mix player save data with mission package contents. Mission updates must not overwrite player progress. Mission-applied avatar changes are temporary, mission-scoped and reverted on unload (D-002.3). See [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §2 and §8.
 
 ## 17. First official mission: Building Escape
 
@@ -1049,7 +1065,7 @@ The first mission is the default offline experience, bundled with the game and p
 
 ### Story premise
 
-An ordinary person in everyday clothing, such as a T-shirt, combat jeans and a cap, is trapped inside a building and must survive and escape while dangerous agents search for them. The character is not initially a fully equipped soldier. Emphasize observation, decision-making, movement, stealth, environmental interaction and survival.
+The player uses the avatar from their active profile (`avatar_binding: active_profile`), not a mission-supplied character. The scenario frames that character as an ordinary person in everyday clothing — for example a T-shirt, combat jeans and a cap — rather than a fully equipped soldier; the mission may apply temporary outfit and equipment restrictions, reverted on unload, but never replaces identity. Emphasize observation, decision-making, movement, stealth, environmental interaction and survival.
 
 ### Gameplay
 
@@ -1060,7 +1076,7 @@ The player can explore rooms/corridors, observe enemy behaviour, hide, crouch, m
 - One building floor.
 - Four to six rooms.
 - One or two corridors.
-- One player character.
+- One player using the active-profile avatar.
 - One or two pursuing agents.
 - Two escape routes.
 - Several meaningful interactable objects.
@@ -1091,9 +1107,11 @@ The player can explore rooms/corridors, observe enemy behaviour, hide, crouch, m
 - Mission objectives.
 - Contextual mobile controls.
 
-Driving, multiplayer, advanced surgery, organizations and complex combat are not required.
+Driving, multiplayer, advanced surgery, organizations and complex combat are not required. Building Escape uses the same `.zero-mission` format and loader intended for community missions; it is the reference implementation of the framework, not an exception to it.
 
 ## 18. Future mission examples
+
+These examples are capability compositions, not separate engines or story-specific character replacements. All use the same player-owned avatar bound from the active profile; they differ in environment, capabilities, objectives and camera/presentation profile. The capabilities named are candidates from the long-term catalogue (§9), introduced only when a concrete requirement and contract exist.
 
 ### Secret Assignment
 
@@ -1115,17 +1133,24 @@ Capabilities: physiology, inventory, environmental simulation, object manipulati
 
 Creators combine supported capabilities to produce new experiences using the same underlying systems with different objectives and presentation.
 
+Further compositions from the vision: a side-on fighting mission (melee, locomotion, block/dodge, injury, side-on camera, enemy AI, match objectives); an asphalt-style racing mission (vehicle simulation, racing, vehicle damage, racing AI, vehicle cameras, checkpoints, race HUD); a secret laboratory escape (movement, object manipulation, physics puzzles, an abstract fictionalized chemistry puzzle, inventory, investigation). No example introduces a mission-owned player character or real explosive content.
+
 ## 19. Character progression and long-term systems
 
-May support persistent characters, skills/experience, equipment progression, specialization, medical history, relationships, team membership, assignments, reputation and mission consequences. All progression is optional and mode-dependent. Creators choose fresh, persistent or mission-specific characters. Do not force one progression system.
+May support persistent characters, skills/experience, equipment progression, specialization, medical history, relationships, team membership, assignments, reputation and mission consequences. All progression is optional and mode-dependent. **Identity and progression belong to the player-owned Avatar Profile (L1):** a mission never supplies, replaces or silently persists a character. Missions may apply temporary, mission-scoped conditions that are reverted on unload (D-002.3). Do not force one progression system.
 
-## 20. Multiplayer and organizations
+## 20. Execution modes and network authority
 
-Multiplayer is a future expansion, not a first-release requirement. Avoid assumptions that make it impossible later.
+Multiplayer is an **execution mode of the same mission framework**, not a separate mission architecture. A mission declares `execution.modes` (offline, online or both), `maximum_players`, and for online mode a `network_model` such as `server_authoritative`. See [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) §5 for the declaration contract.
 
-Potential future systems: cooperative/competitive missions, teams, organizations, roles/specialists, shared objectives, medical support, betrayal/conflicting objectives, persistent assignments, organization management and separate web dashboard for owners.
+Gameplay systems depend on the `SimulationAuthority` abstraction, not on a concrete network implementation:
 
-These require identity, authorization, server authority, persistence, synchronization, anti-cheat and moderation. Design as separate services and capabilities when ready. Do not build organization backend before offline game and mission ecosystem are proven.
+- **`LocalAuthority` (offline):** the player's device owns simulation. This is the default; installed missions play with no account, internet connection, server or multiplayer connection.
+- **`NetworkAuthority` (online):** an authoritative server owns position validation, combat outcomes, injury calculations, inventory changes, objective completion, vehicle state and match results. Clients send input intentions and receive authoritative state; client state is never trusted.
+
+Physiology computes injury consequences under either mode; online, the server owns final injury state. This changes *where* truth is held, not *which system* determines the consequence (rule 23). Entity network identities, ownership, state serialization and replication interfaces are part of the early design contract, not a later retrofit. In online execution each participant brings their own permitted avatar; missions control roles and permitted actions, not identity.
+
+**Explicit v1 boundary:** no matchmaking, dedicated server infrastructure or account backends for the first offline release. Network access remains non-grantable in the first runtime; future online missions require explicit user consent and allowlisted domains. The concrete method surface, serialization format and replication protocol of `SimulationAuthority` are not specified by this architecture and must not be invented. Organizations, roles and web dashboards remain later considerations and never first-release dependencies.
 
 ## 21. Security, moderation and content governance
 
@@ -1151,13 +1176,21 @@ Required protections:
 
 Mission API permissions are deny-by-default; the grantor, non-grantable list, trust anchor, extraction limits and format denylist are specified in §11. Define rules for copyrighted assets, offensive content, user-generated media and prohibited content. Treat community missions as untrusted input even from official distribution.
 
+**Content-safety rule:** chemistry and science puzzles must use abstract, fictionalized reactions and conditions only. Real explosive formulations, precursor lists and construction instructions are forbidden in mission content, documentation examples and capability configuration (§7, rule 22). Editor-plugin GDScript is authoring-time only and never part of a distributed package.
+
 ## 22. Testing and quality assurance
 
 Engine tests: physics correctness, character state transitions, injury calculations, event lifecycle, resource cleanup, save/load integrity, capability activation/shutdown.
 
-Mission tests: package validation, dependency resolution, objective progression, completion, failure, save compatibility, unload/reload.
+Mission tests: package validation (including JSON Schema), dependency resolution, objective progression, completion, failure, save compatibility, unload/reload, avatar binding and restoration of temporary profile changes on unload.
 
-Editor tests: project serialization, undo/redo, asset references, mission export, schema validation, runtime compatibility.
+Capability tests: 11-field contract validation, stateless façade behaviour, dependency failures, resource-budget declarations and declarative save/network interface descriptors.
+
+Presentation tests: camera profile switching without identity or gameplay change; HUD and prompt rendering from simulation state; Humanoid Rig Contract compatibility across avatars.
+
+Execution-mode tests: `LocalAuthority` offline isolation, declared `NetworkAuthority` mode boundaries and entity identity/replication interfaces; no v1 dependency on matchmaking, dedicated servers or account backends.
+
+Creator-plugin tests: mission serialization, undo/redo, asset references, `.zero-mission` export/import round-trip, schema validation and runtime compatibility (replacing the former standalone-editor test category).
 
 Visual tests: character proportions, animation quality, lighting, object interactions, collision alignment, mobile UI, performance/readability.
 
@@ -1167,20 +1200,19 @@ Device tests: low-end/mid-range/high-end Android, different screen sizes/aspect 
 
 Initial project:
 
-- Godot 4.x for game runtime.
-- GDScript for core gameplay and integration.
-- Blender for 3D asset creation and procedural asset generation.
-- Blender Python API for automated asset pipelines.
-- MPFB2 as possible human-character base-mesh workflow.
+- **Godot 4.7.2 stable** for the game runtime and the ZERO Creator `EditorPlugin`; Godot 4.8 beta is rejected as a production baseline.
+- GDScript for initial engine systems and capability integration.
+- glTF 2.0 / GLB for canonical 3D interchange; JSON and JSON Schema for mission definitions.
+- Blender (optional) for 3D asset creation and procedural asset generation; Blender Python API for automated asset pipelines where used.
+- MPFB2 as a possible human-character base-mesh workflow (optional, unverified with Blender 5.3.0).
 - Git for source control.
 - Android SDK and ADB for Android builds and testing.
-- Desktop application built around shared mission schemas and ZERO runtime.
 
-The tools above are recommended options, not a fixed dependency set. In particular, Blender is optional and listing it here does not make it a project dependency; see §23.1.
+The tools above are recommended options, not a fixed dependency set. In particular, Blender is optional and listing it here does not make it a project dependency; see §23.1. No custom 3D editor is built; React, Electron and Tauri are not introduced in v1.
 
-Godot is reasonable for Android-first, but engine and renderer must be pinned to a tested stable release. Use Godot 4.x stable and pin the exact version before one-time setup; export templates, JDK, NDK and CMake versions follow that pinned release. The Compatibility renderer is the initial candidate/default to validate, not an unconditional final pin; the final renderer and engine version are pinned only after device validation. Validate the development laptop and actual Android devices; renderer choice on one does not prove the other.
+Godot **4.7.2 stable** is the pinned engine baseline. Export templates, JDK, NDK and CMake versions follow that pin. The Compatibility renderer is the initial candidate/default to validate, not an unconditional final pin; the final renderer choice is pinned after device validation. Validate the development laptop and actual Android devices; renderer choice on one does not prove the other.
 
-Mission Studio technology is selected according to required editor experience. Godot-based editor or separate desktop application can work, provided the same mission contracts and runtime definitions are used. **Do not create two independent simulation engines.** No desktop technology is pinned by this architecture.
+The v1 authoring environment is a Godot `EditorPlugin` over the shared mission contracts, not a separate desktop application; a standalone Mission Studio is deferred pending proven creator need (§12). **Do not create two independent simulation engines.** The next technical design artifacts are [`MISSION_SPECIFICATION.md`](MISSION_SPECIFICATION.md) and [`CAPABILITY_API.md`](CAPABILITY_API.md); they define the contracts the plugin and runtime share.
 
 ### 23.1 Toolchain and delivery constraints
 
@@ -1196,41 +1228,22 @@ The toolchain described in §23 is future/reference only. The operational constr
 
 ## 24. Development roadmap
 
-### Phase 0 — Technical feasibility
+The following 12-phase order is **authoritative** and supersedes the former Phase 0–8 roadmap (which is historical only; its Phase 5 standalone Mission Studio is replaced by the Godot Creator Plugin). This is a design plan; it makes no claim that implementation exists.
 
-Prove hardware/toolchain can produce required assets and runtime experience: install and validate Godot, validate Blender automation, generate basic human character, rig and animate, create small realistic environment, import into Godot, test movement and interaction, test Android export, measure performance.
+1. Player profile and persistent avatar system.
+2. Character rig contract and movement controller.
+3. Interaction and physical object systems.
+4. Capability registry and contextual action UI.
+5. Mission manifest, loader and isolated mission context.
+6. Building Escape as a packaged offline mission.
+7. Basic injury, physiology and NPC perception.
+8. ZERO Mission Creator plugin.
+9. Mission validation and package exporter.
+10. Installable community missions.
+11. Additional capabilities: combat, driving, science puzzles (abstract and fictionalized only, §7).
+12. Online simulation authority and multiplayer services (declared execution mode; no v1 matchmaking, dedicated server infrastructure or account backend).
 
-### Phase 1 — Core runtime
-
-Implement game lifecycle, character entity, locomotion, camera, interaction, physics, basic animation, save system and input abstraction.
-
-### Phase 2 — First simulation systems
-
-Implement object manipulation, inventory, NPC perception, basic AI, injury/physiology foundations, environmental puzzles and contextual controls.
-
-### Phase 3 — Mission framework
-
-Implement mission manifest, mission loader, capability registry, objective manager, event system, mission lifecycle, mission isolation and package validation. First official mission uses this framework rather than bypassing it.
-
-### Phase 4 — First offline mission
-
-Complete Building Escape: playable, polished, stable and bundled with Android game.
-
-### Phase 5 — Mission Studio
-
-Build project management, scene editor, entity placement, capability configuration, objective graph, AI configuration, mission preview, validation and package export. The desktop stack is chosen here subject to the sharing mechanism in §12: link the same simulation modules as the game or drive a headless ZERO runtime process, with no reimplementation.
-
-### Phase 6 — Mission installation
-
-Implement installed mission library, package installation, integrity checks, dependency management, updates, uninstallation and offline execution.
-
-### Phase 7 — Community ecosystem
-
-Implement creator publishing, discovery, moderation, ratings, reviews and distribution.
-
-### Phase 8 — Advanced capabilities
-
-Introduce additional systems as independent modules: driving, advanced combat, medical simulation, investigation, multiplayer, organizations and persistent campaigns.
+Manifest and loader work must be early enough that Building Escape uses the same format as community missions. The Creator plugin initially supports a limited capability set. A standalone Mission Studio is not part of this order; it is considered only if real creator feedback proves a need.
 
 ## 25. Final architectural rules
 
@@ -1257,20 +1270,20 @@ Non-negotiable project constraints. The vision lists twenty numbered final rules
 19. Breaking schema and API changes must have migration strategies.
 20. No subsystem should be implemented merely because it might be useful someday. Implement it when there is a concrete requirement and a defined contract.
 21. **Never confuse a capability with a mission.** Driving is a capability; police pursuit is a mission. Same driving capability reusable in racing, escape, transport or community missions.
-22. **Never allow mission packages to become independent applications.** Packages contain content, configuration, objectives, event graphs and references to approved capabilities, not unrestricted executable code. Essential for security, compatibility and maintenance.
+22. **Never allow mission packages to become independent applications.** Packages contain content, configuration, objectives, event graphs and references to approved capabilities, not unrestricted executable code. Essential for security, compatibility and maintenance. Science and chemistry puzzles must use abstract, fictionalized reactions and conditions: no real explosive formulations, precursor lists or construction instructions in mission content, examples or capability configuration.
 23. **The simulation must own the truth.** Visual layer never decides injury/unconscious/dead. Physiology owns those states. Physics owns physical outcomes. Mission interprets outcomes for objectives.
-24. **Build desktop editor and Android runtime around the same contracts.** Shared schemas, capability definitions, asset conventions and simulation interfaces are essential.
+24. **Build the Godot `EditorPlugin` authoring tool and the Android runtime around the same contracts.** Shared schemas, capability definitions, asset conventions and simulation interfaces are essential; a standalone desktop Mission Studio is deferred, not a v1 requirement.
 25. **Build the first mission as the reference implementation.** Building Escape demonstrates architecture, not bypasses it. If a feature cannot be expressed through the intended framework, examine the framework.
 
 ## Product summary
 
-ZERO is a simulation-driven game platform in which the engine provides reusable systems for human behaviour, physical interaction, environmental simulation, AI, injury, survival and mission execution.
+ZERO is a simulation-driven mission platform built on Godot 4.7.2 stable, in which the engine provides reusable systems for human behaviour, physical interaction, environmental simulation, AI, injury, survival and mission execution.
 
-The Android game provides player experience and offline runtime. Mission Studio provides dedicated desktop construction/testing. The ecosystem allows official and community creators to distribute independent installable experiences.
+The Android game provides player experience and offline runtime. The Godot Creator `EditorPlugin` provides authoring, testing, validation and export in the same engine. The optional ecosystem allows official and community creators to distribute independent installable experiences.
 
-First built-in mission is an offline building-escape scenario demonstrating core character, stealth, interaction, physics, AI and survival systems.
+First built-in mission is an offline building-escape scenario using the player's active-profile avatar and the same `.zero-mission` format and loader as community missions.
 
-Long-term ambition is not merely more levels; it is a platform where new experiences are built from reusable simulation capabilities without a new game engine for every mission.
+Long-term ambition is not merely more levels; it is a platform where new experiences are built from reusable simulation capabilities without a new game engine for every mission. ZERO owns the runtime, simulation systems, capability standards, mission package specification, creator SDK and editor extension — not every creator tool.
 
 ## Five architectural decisions to enforce strongly
 
@@ -1279,7 +1292,7 @@ These are the same constraints as rules 21–25 above, stated in the form used b
 1. **Never confuse a capability with a mission.** Driving is a capability; police pursuit is a mission. Same driving capability reusable in racing, escape, transport or community missions.
 2. **Never allow mission packages to become independent applications.** Packages contain content, configuration, objectives, event graphs and references to approved capabilities, not unrestricted executable code. Essential for security, compatibility and maintenance.
 3. **The simulation must own the truth.** Visual layer never decides injury/unconscious/dead. Physiology owns those states. Physics owns physical outcomes. Mission interprets outcomes for objectives.
-4. **Build desktop editor and Android runtime around the same contracts.** Shared schemas, capability definitions, asset conventions and simulation interfaces are essential.
+4. **Build the Godot `EditorPlugin` authoring tool and the Android runtime around the same contracts.** Shared schemas, capability definitions, asset conventions and simulation interfaces are essential; a standalone desktop Mission Studio is deferred, not a v1 requirement.
 5. **Build the first mission as the reference implementation.** Building Escape demonstrates architecture, not bypasses it. If a feature cannot be expressed through the intended framework, examine the framework.
 
 ## One important distinction about realism
@@ -1287,6 +1300,8 @@ These are the same constraints as rules 21–25 above, stated in the form used b
 Position ZERO as a **believable real-world simulation**, not a claim that every subsystem is scientifically complete.
 
 Physiology models blood loss, injury severity, consciousness and treatment consequences at a gameplay-appropriate level; not a complete human physiological model. Physics makes weight, friction, momentum and manipulation meaningful without molecular simulation. Goal: consequences are consistent, understandable and believable.
+
+Science and chemistry puzzles follow the same principle: abstract, fictionalized reactions support the puzzle; real explosive formulations, precursor lists and construction instructions are never included (rule 22, §7).
 
 ## What to build first
 
@@ -1307,6 +1322,6 @@ It demonstrates:
 - Offline mission execution.
 - Mission loading through the same framework intended for community content.
 
-After that works, build Mission Studio around systems proven in runtime.
+After that works, extend the Creator plugin and add capabilities in the authoritative 12-phase order (§24). A standalone Mission Studio remains deferred pending proven creator need.
 
-Strongest recommendation: make **simulation runtime and mission architecture the foundation**, not the editor. The editor exposes that foundation to creators; runtime makes experiences possible. This is the distinction between a game with a level editor and a genuine mission-driven platform.
+Strongest recommendation: make **simulation runtime and mission architecture the foundation**, not the editor. The Godot Creator Plugin exposes that foundation to creators; runtime makes experiences possible. This is the distinction between a game with a level editor and a genuine mission-driven platform.
