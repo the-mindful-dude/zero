@@ -1,0 +1,65 @@
+# ZERO — repository ignore rules
+# Project documentation (README.md, AGENTS.md is excluded below, docs/, todos/TODO.md)
+# is intentionally tracked except for the agent contract and .agents/ metadata.
+
+# Agent metadata and contract
+.agents/
+AGENTS.md
+
+# Godot engine state and export config
+.godot/
+export.cfg
+
+# Temporary files, logs and local caches
+*.tmp
+*.log
+logs/
+.cache/
+
+# Build output, distributions and exported packages
+build/
+dist/
+exports/
+*.apk
+*.aab
+
+# Signing material, secrets and local credentials
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+local.properties
+
+# Gradle / Java intermediates
+.gradle/
+*.class
+*.jar
+
+# Blender backup and crash files
+*.blend1
+*.blend2
+*.blend3
+*.blend@
+*.blend~
+blender.crash.txt
+
+# Python environments, bytecode and tool caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
